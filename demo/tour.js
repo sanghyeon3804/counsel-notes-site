@@ -46,7 +46,20 @@
 #try-here::before{content:"";position:absolute;left:-7px;top:-7px;width:12px;height:12px;border-radius:50%;background:#b4681f;box-shadow:0 0 0 3px #fff}
 @keyframes try-here{to{background:rgb(221 138 56/.24)}}
 @media(max-width:1000px){#try-here::after{left:8px;top:calc(100% + 8px);transform:none}}
-@media(prefers-reduced-motion:reduce){#try-here{animation:none}}`;
+@media(prefers-reduced-motion:reduce){#try-here{animation:none}}
+@media(max-width:640px){
+.folders{flex-wrap:wrap;gap:4px 6px}.side-actions{margin:0;flex-wrap:wrap}.side-btn{white-space:nowrap;padding:6px 7px;font-size:13px}
+.cn-pane input,.cn-pane textarea,#csearch{font-size:16px}
+table.sessions:not(.flow-t):not(.files-t) :is(th,td):last-child{display:none}
+table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{white-space:nowrap}
+.files-t tr{display:flex;flex-wrap:wrap;align-items:center}.files-t td{border:0;width:auto!important}.files-t td:first-child{flex:1 0 100%;padding-bottom:0}
+.flow-t,.flow-t tbody,.flow-t tr,.flow-t td{display:block}.flow-t tr:has(th){display:none}
+.flow-t tr{padding:8px 0;border-bottom:1px solid var(--line)}.flow-t td{border:0;padding:4px 14px}
+.flow-t tr:not(.goal-tr) td:nth-child(n+2)::before{display:block;font-size:12px;font-weight:600;color:var(--sub);content:"나눈 이야기"}
+.flow-t tr:not(.goal-tr) td:nth-child(3)::before{content:"지난 회기와 달라진 점"}.flow-t tr:not(.goal-tr) td:nth-child(4)::before{content:"과제·다음 계획"}
+.paper-info input{font-size:13px;letter-spacing:-.04em;padding-inline:2px}
+.upd-bar{left:10px;right:10px;bottom:10px;max-width:none}
+}`;
   document.head.append(css);
   function leaveSpot([x0, y0, x1, y1]) {
     const el = spot = document.createElement("div"), z = zoom();
@@ -73,7 +86,7 @@
     sum: ["#/s/3", async () => {
       await until(() => S?.review && $(".paper"));
       S.full = false; S.dg = "1"; S.showTx = false; render(); // 요약만 펴고, 한 줄은 바탕 문장까지 열어 둔다
-      const b = await until(() => box(".dg")); window.scrollBy(0, b.top - (box("header.top")?.height || 0) - 16);
+      const b = await until(() => box(innerHeight < 600 ? ".dg .dg-g" : ".dg")); window.scrollBy(0, b.top - (box("header.top")?.height || 0) - 16);
     }, () => {
       const d = box(".dg"), a = box(".dg .dg-g"), z = box('[data-dg="0"]');
       return [Math.max(4, d.left - 14), a.top + 3, innerWidth > 700 ? d.left + d.width * .62 : d.right - 2, z.bottom + 2];
@@ -90,7 +103,7 @@
     ask: ["#/c/2026-014", async () => {
       await until(() => $("#brief-box .br-grid") && $("#fbody table"));
       const b = box(".ftools"); window.scrollBy(0, b.top - innerHeight * .3);
-    }, () => { const b = box("#fbody table"), r = document.querySelectorAll("#fbody tr"), e = r[Math.min(2, r.length - 1)].getBoundingClientRect(); return [b.left - 8, b.top - 6, b.left + b.width * .62, e.bottom]; }],
+    }, () => { const b = box("#fbody table"), r = document.querySelectorAll("#fbody tr"), e = r[Math.min(2, r.length - 1)].getBoundingClientRect(); return innerWidth > 640 ? [b.left - 8, b.top - 6, b.left + b.width * .62, e.bottom] : [b.left + 3, b.top - 6, b.left + b.width * .84, e.bottom]; }],
     flow: ["#/c/2026-014", async () => {
       (await until(() => $("[data-ftab=flow]")))?.click();
       await until(() => $(".flow-t")); window.scrollBy(0, box(".ftools").top - 90);
@@ -100,7 +113,7 @@
       i.value = "긴장"; i.dispatchEvent(new Event("input", { bubbles: true }));
       await until(() => $(".found")); window.scrollBy(0, box(".ftools").top - 90);
     }],
-    fb: ["#/", () => until(() => $(".tiles .tile")), () => { const t = document.querySelectorAll(".tiles .tile"), a = t[0].getBoundingClientRect(), z = t[Math.min(1, t.length - 1)].getBoundingClientRect(); return [a.left - 8, a.top - 7, z.right + 7, z.bottom + 8]; }],
+    fb: ["#/", () => until(() => $(".tiles .tile")), () => { const t = document.querySelectorAll(".tiles .tile"), a = t[0].getBoundingClientRect(), z = t[innerWidth > 640 ? Math.min(1, t.length - 1) : 0].getBoundingClientRect(); return [a.left - 8, a.top - 7, z.right + 7, z.bottom + 8]; }],
     update: ["#/", async () => { await until(() => $(".tiles")); demoUpdate(true); updLater = 0; await loadUpdate(); }],
   };
   async function visit(key, play) {
@@ -117,11 +130,11 @@
     try { await ready(); } catch (e) { if (me === run) throw e; } // 다른 단추를 눌러 화면이 바뀐 뒤면 그만둔다
     if (me !== run) return;
     if (!play || !rect) return;
-    if (below) { teaching = true; await seen($(below)); if (me !== run) return; }
+    if (below) { teaching = true; await seen($(innerWidth > 640 ? below : '[data-dg="0"]')); if (me !== run) return; }
     await nap(250); if (me !== run) return;
     await draw(rect(), me);
     if (!below || me !== run) return;
-    if (matchMedia("(pointer: coarse)").matches) { teaching = false; return; } // 손가락으로는 끌 수 없으니 뜬 단추를 남겨 둔다
+    if (matchMedia("(pointer: coarse)").matches) { teaching = false; parent.postMessage({ demo: "drew" }, "*"); return; } // 손가락으로는 끌 수 없으니 뜬 단추를 남겨 둔다
     await nap(1500); if (me !== run) return;
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     teaching = false; leaveSpot(rect());

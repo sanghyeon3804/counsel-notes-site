@@ -73,7 +73,7 @@ header a:hover{text-decoration:underline;text-underline-offset:5px}
 .turn{background:#121212;color:#f6f3ee}
 .turn ul{margin-top:48px;border-top:1px solid #3a3734}
 .turn li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 48px;align-items:baseline;padding:26px 0;border-bottom:1px solid #3a3734}
-.turn span{font-size:18px;color:#cfc8bd}
+.turn li span{font-size:18px;color:#cfc8bd}
 .turn b{font-size:clamp(21px,2.5vw,29px);line-height:1.35;letter-spacing:-.025em;font-weight:700}
 
 .steps{display:grid;gap:clamp(48px,6vw,80px);margin-top:56px}
@@ -108,7 +108,22 @@ details>div{padding:0 0 22px;max-width:44em}
 footer{padding:26px max(5vw,18px);font-size:14px;color:var(--sub)}
 @media(max-width:820px){.apply .in,.share .in,.two,.steps li,.turn li{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:701px) and (max-width:1100px){.lead{max-width:60%}.art{width:36%}}
-@media(max-width:700px){.art{position:relative;display:block;right:auto;top:auto;width:52%;margin:6px 0 -34px auto}.facts{display:grid}header a[href="#how"]{display:none}header .in{column-gap:16px}#tour{flex-wrap:nowrap;overflow-x:auto;margin-inline:-18px;padding:3px 18px 8px}#tour button{flex:none}#tell{min-height:3em}}
+.k{display:inline-block}.ph{display:none}
+@media(max-width:700px){
+.band{padding-block:60px}.hero{padding-top:14px}
+h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
+.say{font-size:17px;margin-top:14px}.acts{margin-top:20px}
+.art{position:relative;display:block;right:auto;top:auto;width:27%;margin:-84px 0 0 auto}
+.facts{display:grid}header a[href="#how"]{display:none}header .in{column-gap:16px}
+#try{margin-top:30px}.any{margin-bottom:12px}.any h2{font-size:clamp(20px,5.9vw,24px)}
+#tour{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:3px 44px 4px 18px;-webkit-mask:linear-gradient(to right,#000 86%,transparent);mask:linear-gradient(to right,#000 86%,transparent)}
+#tour::-webkit-scrollbar{display:none}#tour button{flex:none}#tell{font-size:17px;min-height:3em}
+#stage iframe{height:min(640px,76vh);height:min(640px,76svh)}
+.pc{display:none}.ph{display:inline}
+.turn ul,.steps,.two{margin-top:32px}.turn li{padding:20px 0}.turn li span{font-size:16px}
+.steps p{font-size:16px}#brief{padding:18px;font-size:15px}
+}
+@media(max-width:350px){header a[href="#safe"]{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.any h2 span::after,h1 em{animation:none}}
 </style>
 </head>
@@ -138,12 +153,12 @@ footer{padding:26px max(5vw,18px);font-size:14px;color:var(--sub)}
     <div id="tour" role="group" aria-label="둘러볼 기능"></div>
     <p id="tell" aria-live="polite"></p>
     <div id="stage"><iframe id="demo" src="demo/index.html" title="상담일지 작성 보조 체험 화면"></iframe></div>
-    <p class="small note">프로그램 화면 그대로입니다. 안을 눌러 보고, 글자가 없는 빈 곳에서 마우스로 끌어 네모도 그려 보세요. 휴대폰에서는 위 단추로 봅니다. 사람과 기록은 지어냈고, AI 답은 미리 적어 둔 예시이며, 아무것도 보내지 않습니다.</p>
+    <p class="small note"><span class="pc">프로그램 화면 그대로입니다. 안을 눌러 보고, 글자가 없는 빈 곳에서 마우스로 끌어 네모도 그려 보세요.</span><span class="ph">컴퓨터용 프로그램을 휴대폰 폭에 맞춰 보여 드립니다. 안을 눌러 볼 수 있고, 네모 그리기는 컴퓨터에서 마우스로 합니다.</span> 사람과 기록은 지어냈고, AI 답은 미리 적어 둔 예시이며, 아무것도 보내지 않습니다.</p>
   </div>
 </div></section>
 
 <section class="band turn"><div class="in">
-  <h2>상담 끝나고 하던 일이 이렇게 바뀝니다</h2>
+  <h2><span class="k">상담 끝나고 하던 일이</span> <span class="k">이렇게 바뀝니다</span></h2>
   <ul>
     <li><span>빈 양식 앞에서 첫 문장 고민하기</span><b>초안을 읽는 일부터 시작합니다</b></li>
     <li><span>그 말이 어디 있었는지 녹음 다시 듣기</span><b>문장 옆 ‘근거’를 누르면 그때 나눈 말이 나옵니다</b></li>
@@ -153,16 +168,16 @@ footer{padding:26px max(5vw,18px);font-size:14px;color:var(--sub)}
 </div></section>
 
 <section class="band" id="how"><div class="in">
-  <h2>파일을 넣고, 초안을 받고, 고칩니다</h2>
+  <h2><span class="k">파일을 넣고,</span> <span class="k">초안을 받고, 고칩니다</span></h2>
   <ol class="steps">
-    <li><div><h3>1. 녹음이나 축어록을 넣습니다</h3><p>이미 써 둔 축어록이 있으면 녹음 없이도 됩니다. 녹음을 글자로 바꾸는 일은 선생님 컴퓨터 안에서 합니다.</p></div><img src="step1.webp" width="1720" height="820" loading="lazy" alt="새 회기 추가 화면. 녹음 파일이나 축어록 파일을 끌어 놓는 칸이 있다"></li>
-    <li><div><h3>2. 동의를 확인하고 초안을 만듭니다</h3><p>내담자가 AI 처리에 동의했다고 체크해야 초안 단추가 켜집니다. AI 없이 직접 쓸 수도 있습니다.</p></div><img src="step2.webp" width="1720" height="820" loading="lazy" alt="초안을 어떻게 만들까요 화면. 내담자 동의 체크 칸과 AI 초안 만들기, AI 없이 직접 작성하기 단추가 있다"></li>
-    <li><div><h3>3. 읽고 고쳐서 마무리합니다</h3><p>문장을 누르면 바로 고쳐지고, 한글 일지 파일에 저장됩니다. AI가 제안한 글은 선생님이 ‘바꾸기’를 눌러야 들어갑니다.</p></div><img src="step3.webp" width="1720" height="820" loading="lazy" alt="일지 고치기 화면. 상담 내용 문장을 고른 네모 아래에 AI가 고친 글과 바꾸기 단추가 있다"></li>
+    <li><div><h3>1. 녹음이나 축어록을 넣습니다</h3><p>이미 써 둔 축어록이 있으면 녹음 없이도 됩니다. 녹음을 글자로 바꾸는 일은 선생님 컴퓨터 안에서 합니다.</p></div><picture><source media="(max-width:700px)" srcset="step1m.webp" width="780" height="800"><img src="step1.webp" width="1720" height="820" loading="lazy" alt="새 회기 추가 화면. 녹음 파일이나 축어록 파일을 끌어 놓는 칸이 있다"></picture></li>
+    <li><div><h3>2. 동의를 확인하고 초안을 만듭니다</h3><p>내담자가 AI 처리에 동의했다고 체크해야 초안 단추가 켜집니다. AI 없이 직접 쓸 수도 있습니다.</p></div><picture><source media="(max-width:700px)" srcset="step2m.webp" width="780" height="800"><img src="step2.webp" width="1720" height="820" loading="lazy" alt="초안을 어떻게 만들까요 화면. 내담자 동의 체크 칸과 AI 초안 만들기, AI 없이 직접 작성하기 단추가 있다"></picture></li>
+    <li><div><h3>3. 읽고 고쳐서 마무리합니다</h3><p>문장을 누르면 바로 고쳐지고, 한글 일지 파일에 저장됩니다. AI가 제안한 글은 선생님이 ‘바꾸기’를 눌러야 들어갑니다.</p></div><picture><source media="(max-width:700px)" srcset="step3m.webp" width="780" height="800"><img src="step3.webp" width="1720" height="820" loading="lazy" alt="일지 고치기 화면. 상담 내용 문장을 고른 네모 아래에 AI가 고친 글과 바꾸기 단추가 있다"></picture></li>
   </ol>
 </div></section>
 
 <section class="band safe" id="safe"><div class="in">
-  <h2>상담 기록이 어디로 가는지 모두 적었습니다</h2>
+  <h2><span class="k">상담 기록이 어디로 가는지</span> <span class="k">모두 적었습니다</span></h2>
   <p class="say">녹음 파일은 선생님 컴퓨터를 떠나지 않습니다. 밖으로 나가는 글은 아래가 전부입니다.</p>
   <div class="two">
     <div><h3>선생님 컴퓨터에 남는 것</h3><ul>
@@ -225,7 +240,8 @@ footer{padding:26px max(5vw,18px);font-size:14px;color:var(--sub)}
   const send = (visit, play) => { if (ready) demo.contentWindow.postMessage({ visit, play }, "*"); else queued = [visit, play]; };
   $("tour").innerHTML = tour.map((t) => `<button>${t[1]}</button>`).join("");
   const stops = [...$("tour").children];
-  const visit = (i) => { stops.forEach((b, k) => b.setAttribute("aria-pressed", k === i)); $("tell").textContent = tour[i][2]; send(tour[i][0], true); };
+  const row = $("tour"), center = (b) => row.scrollTo({ left: row.scrollLeft + b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); // 휴대폰에서 고른 단추가 가운데로 온다
+  const visit = (i) => { center(stops[i]); stops.forEach((b, k) => b.setAttribute("aria-pressed", k === i)); $("tell").textContent = tour[i][2]; send(tour[i][0], true); };
   stops.forEach((b, i) => b.addEventListener("click", () => visit(i)));
   addEventListener("message", (e) => {
     if (e.source !== demo.contentWindow) return;
