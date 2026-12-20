@@ -41,12 +41,17 @@
 
   // 시범을 보인 자리를 점선으로 남긴다. 그림일 뿐이라 누르고 끄는 것은 모두 프로그램(lift.js)의 기준대로 된다
   const css = document.createElement("style");
-  css.textContent = `#try-here{position:absolute;left:0;top:0;z-index:20;pointer-events:none;border:2px dashed #b4681f;border-radius:8px;background:rgb(221 138 56/.1);animation:try-here 1.6s ease-in-out infinite alternate}
+  css.textContent = `html{overscroll-behavior-x:none} /* 네모를 옆으로 끌 때 '뒤로 가기'로 넘어가지 않게 */
+#try-here{position:absolute;left:0;top:0;z-index:20;pointer-events:none;border:2px dashed #b4681f;border-radius:8px;background:rgb(221 138 56/.1);animation:try-here 1.6s ease-in-out infinite alternate}
 #try-here::after{content:"점에서부터 끌어 네모를 그려 보세요";position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:9px 14px;border-radius:10px;background:#121212;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap}
 #try-here::before{content:"";position:absolute;left:-7px;top:-7px;width:12px;height:12px;border-radius:50%;background:#b4681f;box-shadow:0 0 0 3px #fff}
 @keyframes try-here{to{background:rgb(221 138 56/.24)}}
 @media(max-width:1000px){#try-here::after{left:8px;top:calc(100% + 8px);transform:none}}
+@media(pointer:coarse){#try-here::after{content:"점에서부터 손가락으로 끌어 보세요"}}
 @media(prefers-reduced-motion:reduce){#try-here{animation:none}}
+@media(pointer:coarse){*{touch-action:pan-y pinch-zoom}}
+.finger,.finger *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+#finger{position:fixed;z-index:9400;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #b4681f;border-radius:50%;background:rgb(221 138 56/.2);pointer-events:none}
 @media(max-width:640px){
 .folders{flex-wrap:wrap;gap:4px 6px}.side-actions{margin:0;flex-wrap:wrap}.side-btn{white-space:nowrap;padding:6px 7px;font-size:13px}
 .cn-pane input,.cn-pane textarea,#csearch{font-size:16px}
@@ -74,6 +79,56 @@ table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{
   addEventListener("mouseup", (e) => { if (e.isTrusted && !e.target.closest?.(".cn-menu, .cn-pane") && document.querySelector(".cn-menu [data-cn=ai]")) parent.postMessage({ demo: "drew" }, "*"); });
   // 시범은 그 자리가 화면에 보일 때 시작한다
   const seen = (el) => new Promise((r) => { const o = new IntersectionObserver((es) => { if (es.some((x) => x.intersectionRatio >= .6)) { o.disconnect(); r(); } }, { threshold: [.6, 1] }); o.observe(el); });
+
+  // 손가락으로 네모 그리기(체험에만 있다. 프로그램은 마우스로 그린다). 손가락의 움직임을 마우스로 바꿔 프로그램의 lift.js에 넘긴다.
+  // 점선 자리에서는 바로, 다른 곳에서는 꾹 눌렀다가 끌면 네모가 된다. 그냥 쓸어 넘기면 화면이 넘어간다
+  let T = null;
+  const root = document.documentElement;
+  function fingerDown() {
+    const el = document.querySelector("dialog[open]") || document.getElementById("app"), real = document.caretRangeFromPoint;
+    document.caretRangeFromPoint = () => null; // 손가락은 글자를 피해 누르기 어려우니 글자 위에서 시작해도 된다
+    try { el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window, clientX: T.x, clientY: T.y, button: 0, buttons: 1 })); }
+    finally { document.caretRangeFromPoint = real; }
+    T.on = true; root.classList.add("finger");
+  }
+  function fingerEnd() { if (!T) return; clearTimeout(T.timer); T.ring?.remove(); root.classList.remove("finger"); T = null; }
+  addEventListener("touchstart", (e) => {
+    if (T?.on) mouse("mouseup", T.lx, T.ly);
+    fingerEnd();
+    const p = e.touches[0];
+    if (e.touches.length > 1 || e.target.closest?.(".cn-menu, .cn-pane, .cn-lens")) return;
+    const b = spot?.getBoundingClientRect(), x = p.clientX, y = p.clientY;
+    T = { at: e.timeStamp, x, y, lx: x, ly: y, on: false, moved: false, dot: !!b && Math.hypot(x - b.left, y - b.top) < 40, inSpot: !!b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom };
+    T.timer = setTimeout(() => {
+      if (!T || T.on) return;
+      fingerDown(); navigator.vibrate?.(12);
+      T.ring = document.createElement("div"); T.ring.id = "finger"; document.body.append(T.ring);
+      T.ring.style.left = x / zoom() + "px"; T.ring.style.top = y / zoom() + "px";
+    }, 350);
+  }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (!T) return;
+    const p = e.touches[0], dx = Math.abs(p.clientX - T.x), dy = Math.abs(p.clientY - T.y);
+    if (!T.on) {
+      if (Math.hypot(dx, dy) < 3) return;
+      if (!T.dot && !(T.inSpot && dx > dy * .6) && e.timeStamp - T.at < 350) return fingerEnd(); // 쓸어 넘기기
+      clearTimeout(T.timer); fingerDown();
+    }
+    if (e.cancelable) e.preventDefault();
+    T.moved = true; T.ring?.remove(); T.lx = p.clientX; T.ly = p.clientY;
+    mouse("mousemove", T.lx, T.ly);
+  }, { passive: false });
+  addEventListener("touchend", (e) => {
+    if (!T) return;
+    const { on, moved, lx, ly } = T;
+    fingerEnd();
+    if (!on) return;
+    if (moved && e.cancelable) e.preventDefault();
+    mouse("mouseup", lx, ly);
+    if (moved && document.querySelector(".cn-menu [data-cn=ai]")) parent.postMessage({ demo: "drew" }, "*");
+  }, { passive: false });
+  addEventListener("touchcancel", () => { if (T?.on) mouse("mouseup", T.lx, T.ly); fingerEnd(); });
+  addEventListener("contextmenu", (e) => { if (T?.on) e.preventDefault(); }, true);
 
   const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
   // [주소, 준비, 네모 자리]
@@ -134,7 +189,6 @@ table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{
     await nap(250); if (me !== run) return;
     await draw(rect(), me);
     if (!below || me !== run) return;
-    if (matchMedia("(pointer: coarse)").matches) { teaching = false; parent.postMessage({ demo: "drew" }, "*"); return; } // 손가락으로는 끌 수 없으니 뜬 단추를 남겨 둔다
     await nap(1500); if (me !== run) return;
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     teaching = false; leaveSpot(rect());

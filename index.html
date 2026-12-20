@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#121212,#f6f3ee);--sub:light-dark(#625d56,#b3aca2);--line:light-dark(#dedad4,#3a3734);--or:#dd8a38}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overscroll-behavior-x:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .band{padding:clamp(72px,9vw,124px) max(5vw,18px)}
 .in{max-width:1160px;margin:0 auto}
@@ -153,7 +153,7 @@ h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
     <div id="tour" role="group" aria-label="둘러볼 기능"></div>
     <p id="tell" aria-live="polite"></p>
     <div id="stage"><iframe id="demo" src="demo/index.html" title="상담일지 작성 보조 체험 화면"></iframe></div>
-    <p class="small note"><span class="pc">프로그램 화면 그대로입니다. 안을 눌러 보고, 글자가 없는 빈 곳에서 마우스로 끌어 네모도 그려 보세요.</span><span class="ph">컴퓨터용 프로그램을 휴대폰 폭에 맞춰 보여 드립니다. 안을 눌러 볼 수 있고, 네모 그리기는 컴퓨터에서 마우스로 합니다.</span> 사람과 기록은 지어냈고, AI 답은 미리 적어 둔 예시이며, 아무것도 보내지 않습니다.</p>
+    <p class="small note"><span class="pc">프로그램 화면 그대로입니다. 안을 눌러 보고, 글자가 없는 빈 곳에서 마우스로 끌어 네모도 그려 보세요.</span><span class="ph">손가락으로도 네모를 그려 볼 수 있습니다. 점선 자리에서는 바로 끌고, 다른 곳에서는 꾹 눌렀다가 끌어 주세요. 실제 프로그램은 컴퓨터용이라 마우스로 그립니다.</span> 사람과 기록은 지어냈고, AI 답은 미리 적어 둔 예시이며, 아무것도 보내지 않습니다.</p>
   </div>
 </div></section>
 
