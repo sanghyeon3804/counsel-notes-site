@@ -19,6 +19,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;overscroll-behavior-x:none}
+html.finger{overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .band{padding:clamp(72px,9vw,124px) max(5vw,18px)}
 .in{max-width:1160px;margin:0 auto}
@@ -123,6 +124,7 @@ h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
 .turn ul,.steps,.two{margin-top:32px}.turn li{padding:20px 0}.turn li span{font-size:16px}
 .steps p{font-size:16px}#brief{padding:18px;font-size:15px}
 }
+@media(pointer:coarse){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#brief,#contact,.list{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}}
 @media(max-width:350px){header a[href="#safe"]{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.any h2 span::after,h1 em{animation:none}}
 </style>
@@ -149,7 +151,7 @@ h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
   </svg>
   <div id="try">
     <div class="any"><h2>어디서든 <span>네모를 그리면</span> 도움을 받습니다</h2>
-      <p>일지와 내담자 폴더에서는 AI에게 부탁하고, 어느 화면에서든 의견을 보낼 수 있습니다.</p></div>
+      <p>일지와 내담자 폴더 어디서든, 고칠 문장이나 궁금한 곳을 둘러 AI에게 부탁하세요.</p></div>
     <div id="tour" role="group" aria-label="둘러볼 기능"></div>
     <p id="tell" aria-live="polite"></p>
     <div id="stage"><iframe id="demo" src="demo/index.html" title="상담일지 작성 보조 체험 화면"></iframe></div>
@@ -230,10 +232,8 @@ h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
     ["draft", "초안과 근거", "문장 옆 ‘근거’를 누르면 어떤 대화에서 나온 문장인지 보입니다."],
     ["brief", "상담 전 브리핑", "어떤 분이고 무엇이 힘든지, 상담에 들어가기 전에 짧게 읽습니다."],
     ["ask", "AI 도움 받기", "“잠 이야기 나온 회기 찾아 줘”처럼 지난 일지에 물어보세요."],
-    ["flow", "변화 보기", "첫 회기부터 지금까지 무엇이 달라졌는지 표 하나로 봅니다."],
+    ["flow", "회기별 흐름", "나눈 이야기, 달라진 점, 다음 계획이 회기마다 어떻게 이어지는지 한눈에 봅니다."],
     ["find", "기록에서 찾기", "낱말을 적으면 이 내담자의 일지와 축어록에서 그 자리를 찾습니다."],
-    ["fb", "의견 보내기", "불편한 곳을 네모로 둘러 한 줄 적으면 개발자에게 갑니다."],
-    ["update", "업데이트", "새 버전이 나오면 알려 드립니다. 쓰던 일지는 그대로입니다."],
   ];
   const demo = $("demo");
   let ready = false, queued = null;
@@ -247,10 +247,11 @@ h1{font-size:clamp(28px,8.7vw,44px)}h2{font-size:clamp(26px,7.4vw,34px)}
     if (e.source !== demo.contentWindow) return;
     if (e.data?.demo === "drew") $("tell").textContent = "네모가 떴습니다. ‘AI 도움 받기’를 눌러 원하는 것을 부탁해 보세요.";
     if (e.data?.demo !== "ready") return;
-    ready = true;
-    if (!e.data.again) send(...queued); // 업데이트하고 다시 켜진 때는 그대로 둔다
+    const first = !ready; ready = true;
+    if (queued && (first || !e.data.again)) { const q = queued; queued = null; send(...q); } // 체험 화면이 스스로 다시 켜진 때는 그대로 둔다
   });
   visit(0);
+  demo.contentWindow.postMessage({ hello: true }, "*"); // 체험 화면이 먼저 준비됐으면 다시 알려 달라고 한다
 
   $("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("brief").textContent); $("copied").textContent = "복사했습니다"; }

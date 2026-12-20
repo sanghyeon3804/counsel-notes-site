@@ -49,7 +49,12 @@
 @media(max-width:1000px){#try-here::after{left:8px;top:calc(100% + 8px);transform:none}}
 @media(pointer:coarse){#try-here::after{content:"점에서부터 손가락으로 끌어 보세요"}}
 @media(prefers-reduced-motion:reduce){#try-here{animation:none}}
-@media(pointer:coarse){*{touch-action:pan-y pinch-zoom}}
+@media(pointer:coarse){
+*{touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#app textarea:not(:focus){pointer-events:none} /* 꾹 눌러도 글자가 골라지지 않게. 톡 누르면 아래 touchend가 글쓰기를 연다 */
+}
+html.finger{overflow:hidden}
 .finger,.finger *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 #finger{position:fixed;z-index:9400;width:56px;height:56px;margin:-28px 0 0 -28px;border:2px solid #b4681f;border-radius:50%;background:rgb(221 138 56/.2);pointer-events:none}
 @media(max-width:640px){
@@ -84,21 +89,30 @@ table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{
   // 점선 자리에서는 바로, 다른 곳에서는 꾹 눌렀다가 끌면 네모가 된다. 그냥 쓸어 넘기면 화면이 넘어간다
   let T = null;
   const root = document.documentElement;
+  // 그리는 동안 이 화면과 바깥 페이지를 잠근다. 브라우저가 손가락 움직임을 막을 수 없게 넘기는 때가 있어 preventDefault만으로는 모자라다
+  const lock = (on) => { root.classList.toggle("finger", on); try { parent.document.documentElement.classList.toggle("finger", on); } catch { /* 다른 주소에 끼워 넣었을 때 */ } };
+  const outerY = () => { try { return parent.scrollY; } catch { return 0; } };
+  // 느린 기기에서는 잠그기 직전에 몇 픽셀 밀릴 수 있다. 손가락이 닿았을 때의 자리로 되돌린다
+  const keep = (inner) => {
+    if (inner && Math.abs(scrollY - T.iy) > .5) scrollTo({ top: T.iy, behavior: "instant" });
+    try { if (Math.abs(parent.scrollY - T.oy) > .5) parent.scrollTo({ top: T.oy, behavior: "instant" }); } catch { /* 다른 주소에 끼워 넣었을 때 */ }
+  };
   function fingerDown() {
     const el = document.querySelector("dialog[open]") || document.getElementById("app"), real = document.caretRangeFromPoint;
     document.caretRangeFromPoint = () => null; // 손가락은 글자를 피해 누르기 어려우니 글자 위에서 시작해도 된다
     try { el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window, clientX: T.x, clientY: T.y, button: 0, buttons: 1 })); }
     finally { document.caretRangeFromPoint = real; }
-    T.on = true; root.classList.add("finger");
+    T.on = true; lock(true);
   }
-  function fingerEnd() { if (!T) return; clearTimeout(T.timer); T.ring?.remove(); root.classList.remove("finger"); T = null; }
+  function fingerEnd() { if (!T) return; clearTimeout(T.timer); T.ring?.remove(); lock(false); T = null; }
   addEventListener("touchstart", (e) => {
     if (T?.on) mouse("mouseup", T.lx, T.ly);
     fingerEnd();
     const p = e.touches[0];
-    if (e.touches.length > 1 || e.target.closest?.(".cn-menu, .cn-pane, .cn-lens")) return;
+    if (e.touches.length > 1 || e.target.closest?.(".cn-menu, .cn-pane, .cn-lens, input, textarea, select")) return;
     const b = spot?.getBoundingClientRect(), x = p.clientX, y = p.clientY;
-    T = { at: e.timeStamp, x, y, lx: x, ly: y, on: false, moved: false, dot: !!b && Math.hypot(x - b.left, y - b.top) < 40, inSpot: !!b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom };
+    T = { iy: scrollY, oy: outerY(), at: e.timeStamp, x, y, lx: x, ly: y, on: false, moved: false, dot: !!b && Math.hypot(x - b.left, y - b.top) < 40, inSpot: !!b && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom };
+    if (T.dot) lock(true);
     T.timer = setTimeout(() => {
       if (!T || T.on) return;
       fingerDown(); navigator.vibrate?.(12);
@@ -110,25 +124,34 @@ table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{
     if (!T) return;
     const p = e.touches[0], dx = Math.abs(p.clientX - T.x), dy = Math.abs(p.clientY - T.y);
     if (!T.on) {
-      if (Math.hypot(dx, dy) < 3) return;
+      const far = Math.hypot(dx, dy);
+      if (T.dot && e.cancelable) e.preventDefault();
+      if (far < 3 || (far < 10 && !T.dot && !(T.inSpot && dx > dy * .6))) return; // 누르고 있는 손가락은 조금씩 흔들린다
       if (!T.dot && !(T.inSpot && dx > dy * .6) && e.timeStamp - T.at < 350) return fingerEnd(); // 쓸어 넘기기
       clearTimeout(T.timer); fingerDown();
     }
     if (e.cancelable) e.preventDefault();
-    T.moved = true; T.ring?.remove(); T.lx = p.clientX; T.ly = p.clientY;
+    keep(true); T.moved = true; T.ring?.remove(); T.lx = p.clientX; T.ly = p.clientY;
     mouse("mousemove", T.lx, T.ly);
   }, { passive: false });
   addEventListener("touchend", (e) => {
     if (!T) return;
     const { on, moved, lx, ly } = T;
+    if (on) keep(false);
     fingerEnd();
-    if (!on) return;
+    if (!on) {
+      const ta = !e.target.closest?.("button, a, summary, label, dialog") && [...document.querySelectorAll("#app textarea")].find((el) => { const b = el.getBoundingClientRect(); return lx >= b.left && lx <= b.right && ly >= b.top && ly <= b.bottom; });
+      if (ta) { e.preventDefault(); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); ta.click(); }
+      return;
+    }
     if (moved && e.cancelable) e.preventDefault();
     mouse("mouseup", lx, ly);
     if (moved && document.querySelector(".cn-menu [data-cn=ai]")) parent.postMessage({ demo: "drew" }, "*");
   }, { passive: false });
   addEventListener("touchcancel", () => { if (T?.on) mouse("mouseup", T.lx, T.ly); fingerEnd(); });
-  addEventListener("contextmenu", (e) => { if (T?.on) e.preventDefault(); }, true);
+  const touch = matchMedia("(pointer: coarse)");
+  addEventListener("contextmenu", (e) => { if (touch.matches && !e.target.closest?.("input, textarea")) e.preventDefault(); }, true);
+  addEventListener("dragstart", (e) => { if (touch.matches) e.preventDefault(); }, true);
 
   const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
   // [주소, 준비, 네모 자리]
@@ -194,8 +217,15 @@ table.sessions td.title-cell{min-width:0}table.sessions td.st,table.sessions th{
     teaching = false; leaveSpot(rect());
   }
 
-  addEventListener("message", (e) => { if (e.source === parent && e.data?.visit) visit(e.data.visit, e.data.play); });
+  // 바깥 페이지가 늦게 준비되면(글꼴을 늦게 받을 때) 첫 알림을 놓친다. 그래서 바깥에서 물으면 다시 답한다
+  const tell = () => parent.postMessage({ demo: "ready", again: window.name.startsWith("demo-up") }, "*");
+  let loaded = false;
+  addEventListener("message", (e) => {
+    if (e.source !== parent) return;
+    if (e.data?.hello && loaded) tell();
+    if (e.data?.visit) visit(e.data.visit, e.data.play);
+  });
   addEventListener("load", () => setTimeout(() => {
-    if (parent !== window) parent.postMessage({ demo: "ready", again: window.name.startsWith("demo-up") }, "*");
+    loaded = true; if (parent !== window) tell();
   }, 0));
 }
