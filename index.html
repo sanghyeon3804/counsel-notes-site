@@ -51,8 +51,8 @@ header a:hover{text-decoration:underline;text-underline-offset:5px}
 .facts li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--or);transform:translateY(-1px)}
 .art{position:absolute;right:-3%;top:-34px;width:41%;max-width:480px;color:var(--ink)}
 
-#try{position:relative;z-index:2;margin-top:clamp(36px,4.5vw,60px);scroll-margin-top:16px}
-.any{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-bottom:24px}
+#try{position:relative;z-index:2;margin-top:clamp(28px,2.6vw,36px);scroll-margin-top:16px}
+.any{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-bottom:18px}
 .any h2{font-size:clamp(22px,2.2vw,27px);line-height:1.6}
 .any h2 span{position:relative;display:inline-block;padding:0 10px;margin:0 2px}
 .any h2 span::after{content:"";position:absolute;inset:0;border:2px solid var(--or);border-radius:8px;animation:draw .8s .5s ease-out both}
@@ -62,7 +62,7 @@ header a:hover{text-decoration:underline;text-underline-offset:5px}
 #tour button{min-height:46px;padding:0 17px;border-radius:23px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 #tour button:hover{border-color:var(--ink)}
 #tour button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:650}
-#tell{margin:16px 0 14px;font-size:18px;line-height:1.5;font-weight:600;min-height:1.5em}
+#tell{margin:12px 0 10px;font-size:18px;line-height:1.5;font-weight:600;min-height:1.5em}
 #stage{width:min(1400px,100vw - 2*max(2.5vw,10px));margin-left:50%;transform:translateX(-50%)}
 #stage iframe{display:block;width:100%;height:min(820px,86vh);height:min(820px,86svh);border:1px solid var(--line);border-radius:14px;background:#f4f3f0;box-shadow:0 30px 60px -20px rgb(30 20 10/.28);color-scheme:light}
 .note{margin-top:16px;max-width:60em}
@@ -225,7 +225,9 @@ footer{padding:26px max(5vw,18px);font-size:14px;color:var(--sub)}
   const visit = (i) => { stops.forEach((b, k) => b.setAttribute("aria-pressed", k === i)); $("tell").textContent = tour[i][2]; send(tour[i][0], true); };
   stops.forEach((b, i) => b.addEventListener("click", () => visit(i)));
   addEventListener("message", (e) => {
-    if (e.source !== demo.contentWindow || e.data?.demo !== "ready") return;
+    if (e.source !== demo.contentWindow) return;
+    if (e.data?.demo === "drew") $("tell").textContent = "네모가 떴습니다. ‘AI 도움 받기’를 눌러 원하는 것을 부탁해 보세요.";
+    if (e.data?.demo !== "ready") return;
     ready = true;
     if (!e.data.again) send(...queued); // 업데이트하고 다시 켜진 때는 그대로 둔다
   });

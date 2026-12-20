@@ -3,19 +3,19 @@
 {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-  let run = 0, hand = null, down = null;
+  let run = 0, hand = null, down = null, teaching = false, spot = null;
 
   const zoom = () => Number(getComputedStyle(document.body).zoom) || 1;
   const at = (x, y) => { if (hand) { hand.style.left = x / zoom() + "px"; hand.style.top = y / zoom() + "px"; } };
   const mouse = (type, x, y) => (document.elementFromPoint(x, y) || document.body).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1 }));
   function stop() {
-    run++;
+    run++; teaching = false; spot?.remove(); spot = null;
     if (down) { const [x, y] = down; down = null; mouse("mouseup", x, y); }
     hand?.remove(); hand = null;
   }
   // 보는 사람이 직접 만지면 바로 넘겨준다. 그려 보이는 동안에는 진짜 마우스의 움직임이 섞이지 않게 한다
-  addEventListener("mousedown", (e) => { if (e.isTrusted && hand) stop(); }, true);
-  addEventListener("touchstart", () => { if (hand) stop(); }, { capture: true, passive: true });
+  addEventListener("mousedown", (e) => { if (e.isTrusted && (hand || teaching)) stop(); }, true);
+  addEventListener("touchstart", () => { if (hand || teaching) stop(); }, { capture: true, passive: true });
   addEventListener("mousemove", (e) => { if (e.isTrusted && down) e.stopImmediatePropagation(); }, true);
 
   async function until(fn) { for (let i = 0; i < 60; i++) { const v = fn(); if (v) return v; await nap(50); } return null; }
@@ -39,6 +39,28 @@
     hand?.remove(); hand = null;
   }
 
+  // 시범을 보인 자리를 비워 두고 따라 그리게 한다. 이 자리에서는 글자 위에서 끌어도 네모가 된다
+  const css = document.createElement("style");
+  css.textContent = `#try-here{position:absolute;left:0;top:0;z-index:20;cursor:crosshair;border:2px dashed #b4681f;border-radius:8px;background:rgb(221 138 56/.1);animation:try-here 1.6s ease-in-out infinite alternate}
+#try-here::after{content:"여기를 끌어 네모를 그려 보세요";position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:9px 14px;border-radius:10px;background:#121212;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none}
+@keyframes try-here{to{background:rgb(221 138 56/.24)}}
+@media(max-width:1000px){#try-here::after{left:8px;top:calc(100% + 8px);transform:none}}
+@media(prefers-reduced-motion:reduce){#try-here{animation:none}}`;
+  document.head.append(css);
+  function leaveSpot([x0, y0, x1, y1]) {
+    const el = spot = document.createElement("div"), z = zoom();
+    el.id = "try-here"; el.setAttribute("aria-hidden", "true");
+    Object.assign(el.style, { width: (x1 - x0) / z + "px", height: (y1 - y0) / z + "px" });
+    document.getElementById("app").append(el);
+    const b = el.getBoundingClientRect();
+    el.style.left = (x0 - b.left) / z + "px"; el.style.top = (y0 - b.top) / z + "px";
+    el.addEventListener("click", (e) => { el.remove(); document.elementFromPoint(e.clientX, e.clientY)?.click(); }); // 끌지 않고 누르기만 하면 아래 글을 누른 것으로 친다
+  }
+  addEventListener("mousemove", () => { if (spot && document.querySelector(".cn-box")) { spot.remove(); spot = null; } });
+  addEventListener("mouseup", (e) => { if (e.isTrusted && !e.target.closest?.(".cn-menu, .cn-pane") && document.querySelector(".cn-menu [data-cn=ai]")) parent.postMessage({ demo: "drew" }, "*"); });
+  // 시범은 그 자리가 화면에 보일 때 시작한다
+  const seen = (el) => new Promise((r) => { const o = new IntersectionObserver((es) => { if (es.some((x) => x.intersectionRatio >= .6)) { o.disconnect(); r(); } }, { threshold: [.6, 1] }); o.observe(el); });
+
   const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
   // [주소, 준비, 네모 자리]
   const STOPS = {
@@ -51,7 +73,10 @@
       await until(() => S?.review && $(".paper"));
       S.full = false; S.dg = "1"; S.showTx = false; render(); // 요약만 펴고, 한 줄은 바탕 문장까지 열어 둔다
       const b = await until(() => box(".dg")); window.scrollBy(0, b.top - (box("header.top")?.height || 0) - 16);
-    }],
+    }, () => {
+      const d = box(".dg"), a = box(".dg .dg-g"), z = box('[data-dg="0"]');
+      return [Math.max(4, d.left - 14), a.top + 3, innerWidth > 700 ? d.left + d.width * .62 : d.right - 2, z.bottom + 2];
+    }, '[data-dg="1"]'],
     add: ["#/c/2026-014", async () => { (await until(() => $("[data-lact=toggle-add]")))?.click(); await until(() => $(".newsess")); }],
     start: ["#/s/3", async () => { await until(() => S?.review); S.review = null; S.data.draft_source = ""; S.data.ai.consent = true; render(); await until(() => $(".start")); }],
     box: ["#/s/3", async () => {
@@ -80,7 +105,7 @@
   async function visit(key, play) {
     const stopAt = STOPS[key];
     if (!stopAt) return;
-    stop(); const me = run, [hash, ready, rect] = stopAt;
+    stop(); const me = run, [hash, ready, rect, below] = stopAt;
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); // 떠 있던 네모를 닫는다
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     demoUpdate(false); $("#upd-bar")?.remove(); if (U) U.available = null;
@@ -90,7 +115,15 @@
     await nap(60); if (me !== run) return;
     try { await ready(); } catch (e) { if (me === run) throw e; } // 다른 단추를 눌러 화면이 바뀐 뒤면 그만둔다
     if (me !== run) return;
-    if (play && rect) { await nap(250); if (me === run) await draw(rect(), me); }
+    if (!play || !rect) return;
+    if (below) { teaching = true; await seen($(below)); if (me !== run) return; }
+    await nap(250); if (me !== run) return;
+    await draw(rect(), me);
+    if (!below || me !== run) return;
+    if (matchMedia("(pointer: coarse)").matches) { teaching = false; return; } // 손가락으로는 끌 수 없으니 뜬 단추를 남겨 둔다
+    await nap(1500); if (me !== run) return;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    teaching = false; leaveSpot(rect());
   }
 
   addEventListener("message", (e) => { if (e.source === parent && e.data?.visit) visit(e.data.visit, e.data.play); });
