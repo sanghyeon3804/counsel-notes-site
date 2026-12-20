@@ -39,10 +39,11 @@
     hand?.remove(); hand = null;
   }
 
-  // 시범을 보인 자리를 비워 두고 따라 그리게 한다. 이 자리에서는 글자 위에서 끌어도 네모가 된다
+  // 시범을 보인 자리를 점선으로 남긴다. 그림일 뿐이라 누르고 끄는 것은 모두 프로그램(lift.js)의 기준대로 된다
   const css = document.createElement("style");
-  css.textContent = `#try-here{position:absolute;left:0;top:0;z-index:20;cursor:crosshair;border:2px dashed #b4681f;border-radius:8px;background:rgb(221 138 56/.1);animation:try-here 1.6s ease-in-out infinite alternate}
-#try-here::after{content:"여기를 끌어 네모를 그려 보세요";position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:9px 14px;border-radius:10px;background:#121212;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none}
+  css.textContent = `#try-here{position:absolute;left:0;top:0;z-index:20;pointer-events:none;border:2px dashed #b4681f;border-radius:8px;background:rgb(221 138 56/.1);animation:try-here 1.6s ease-in-out infinite alternate}
+#try-here::after{content:"점에서부터 끌어 네모를 그려 보세요";position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);padding:9px 14px;border-radius:10px;background:#121212;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap}
+#try-here::before{content:"";position:absolute;left:-7px;top:-7px;width:12px;height:12px;border-radius:50%;background:#b4681f;box-shadow:0 0 0 3px #fff}
 @keyframes try-here{to{background:rgb(221 138 56/.24)}}
 @media(max-width:1000px){#try-here::after{left:8px;top:calc(100% + 8px);transform:none}}
 @media(prefers-reduced-motion:reduce){#try-here{animation:none}}`;
@@ -54,9 +55,9 @@
     document.getElementById("app").append(el);
     const b = el.getBoundingClientRect();
     el.style.left = (x0 - b.left) / z + "px"; el.style.top = (y0 - b.top) / z + "px";
-    el.addEventListener("click", (e) => { el.remove(); document.elementFromPoint(e.clientX, e.clientY)?.click(); }); // 끌지 않고 누르기만 하면 아래 글을 누른 것으로 친다
   }
   addEventListener("mousemove", () => { if (spot && document.querySelector(".cn-box")) { spot.remove(); spot = null; } });
+  addEventListener("click", (e) => { if (e.isTrusted && spot) { spot.remove(); spot = null; } });
   addEventListener("mouseup", (e) => { if (e.isTrusted && !e.target.closest?.(".cn-menu, .cn-pane") && document.querySelector(".cn-menu [data-cn=ai]")) parent.postMessage({ demo: "drew" }, "*"); });
   // 시범은 그 자리가 화면에 보일 때 시작한다
   const seen = (el) => new Promise((r) => { const o = new IntersectionObserver((es) => { if (es.some((x) => x.intersectionRatio >= .6)) { o.disconnect(); r(); } }, { threshold: [.6, 1] }); o.observe(el); });
